@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="OtelServiceConcat.AppHost\OtelServiceConcat.AppHost.csproj" />
+  <Project Path="OtelServiceConcat.ServiceDefaults\OtelServiceConcat.ServiceDefaults.csproj" />
+  <Project Path="ProducerApi\ProducerApi.csproj" />
+  <Project Path="ConsumerApi\ConsumerApi.csproj" />
+  <Project Path="OtelServiceConcat.Tests\OtelServiceConcat.Tests.csproj" />
+</Solution>

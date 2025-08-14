@@ -1,0 +1,12 @@
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\bin\Debug\net9.0\OtelServiceConcat.ServiceDefaults.deps.json
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\bin\Debug\net9.0\OtelServiceConcat.ServiceDefaults.dll
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\bin\Debug\net9.0\OtelServiceConcat.ServiceDefaults.pdb
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\obj\Debug\net9.0\OtelServiceConcat.ServiceDefaults.csproj.AssemblyReference.cache
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\obj\Debug\net9.0\OtelServiceConcat.ServiceDefaults.GeneratedMSBuildEditorConfig.editorconfig
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\obj\Debug\net9.0\OtelServiceConcat.ServiceDefaults.AssemblyInfoInputs.cache
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\obj\Debug\net9.0\OtelServiceConcat.ServiceDefaults.AssemblyInfo.cs
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\obj\Debug\net9.0\OtelServiceConcat.ServiceDefaults.csproj.CoreCompileInputs.cache
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\obj\Debug\net9.0\OtelServiceConcat.ServiceDefaults.dll
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\obj\Debug\net9.0\refint\OtelServiceConcat.ServiceDefaults.dll
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\obj\Debug\net9.0\OtelServiceConcat.ServiceDefaults.pdb
+C:\source\repos\amccool\otelserviceconcat\OtelServiceConcat\OtelServiceConcat.ServiceDefaults\obj\Debug\net9.0\ref\OtelServiceConcat.ServiceDefaults.dll
