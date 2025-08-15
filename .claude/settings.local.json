@@ -7,7 +7,8 @@
       "Bash(dotnet add package:*)",
       "Bash(dotnet build:*)",
       "Bash(dotnet run:*)",
-      "Bash(curl:*)"
+      "Bash(curl:*)",
+      "Bash(timeout 5 curl --insecure --silent --connect-timeout 2 https://localhost:7001/api/data)"
     ],
     "deny": [],
     "ask": [],

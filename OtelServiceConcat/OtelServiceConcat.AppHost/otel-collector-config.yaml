@@ -15,6 +15,12 @@ processors:
     check_interval: 1s
     limit_mib: 512
     spike_limit_mib: 128
+  
+  resource:
+    attributes:
+      - key: deployment.environment
+        value: development
+        action: upsert
 
 exporters:
   debug:
@@ -22,10 +28,14 @@ exporters:
     sampling_initial: 5
     sampling_thereafter: 200
   
-  otlphttp/aspire:
-    endpoint: http://host.docker.internal:18889
-    tls:
-      insecure: true
+  logging:
+    loglevel: info
+    
+  # Aspire exporter disabled - dashboard collects directly from services
+  # otlphttp/aspire:
+  #   endpoint: http://host.docker.internal:18889
+  #   tls:
+  #     insecure: true
 
 extensions:
   health_check:
@@ -38,13 +48,13 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
-      exporters: [debug, otlphttp/aspire]
+      processors: [memory_limiter, resource, batch]
+      exporters: [debug, logging]
     metrics:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
-      exporters: [otlphttp/aspire]  # Removed debug to reduce verbosity
+      processors: [memory_limiter, resource, batch]
+      exporters: [logging]  # Added logging to see processed data
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
-      exporters: [debug, otlphttp/aspire]
+      processors: [memory_limiter, resource, batch]
+      exporters: [debug, logging]

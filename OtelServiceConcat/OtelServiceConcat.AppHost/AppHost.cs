@@ -19,6 +19,7 @@ var otelCollector = builder.AddContainer("otel-collector", "otel/opentelemetry-c
 // Add Producer API (reads from PostgreSQL)
 var producerApi = builder.AddProject<Projects.ProducerApi>("producerapi")
     .WithReference(appDb)
+    .WaitFor(postgres)
     .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")
     .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "grpc")
     .WithEnvironment("OTEL_SERVICE_NAME", "producer-api")

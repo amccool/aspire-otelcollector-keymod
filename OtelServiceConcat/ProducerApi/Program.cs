@@ -20,13 +20,29 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString);
 });
 
-// Configure HttpClient for Consumer API
-builder.Services.AddHttpClient("ConsumerApi", client =>
+// Configure HttpClient for Consumer API using Aspire service discovery
+builder.Services.AddHttpClient("ConsumerApi", (serviceProvider, client) =>
 {
-    var consumerApiUrl = builder.Configuration.GetConnectionString("consumerapi");
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    var consumerApiUrl = configuration.GetConnectionString("consumerapi");
     if (!string.IsNullOrEmpty(consumerApiUrl))
     {
         client.BaseAddress = new Uri(consumerApiUrl);
+    }
+    else
+    {
+        // Fallback: try to get from services__consumerapi__https__0 (Aspire naming convention)
+        var httpsEndpoint = configuration["services:consumerapi:https:0"];
+        var httpEndpoint = configuration["services:consumerapi:http:0"];
+        
+        if (!string.IsNullOrEmpty(httpsEndpoint))
+        {
+            client.BaseAddress = new Uri(httpsEndpoint);
+        }
+        else if (!string.IsNullOrEmpty(httpEndpoint))
+        {
+            client.BaseAddress = new Uri(httpEndpoint);
+        }
     }
 });
 
@@ -51,18 +67,33 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
 
-// Ensure database is created and migrations are applied
+// Ensure database is created and migrations are applied with retry logic
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    try
+    var logger = app.Logger;
+    var maxRetries = 10;
+    var delay = TimeSpan.FromSeconds(2);
+    
+    for (int retry = 0; retry < maxRetries; retry++)
     {
-        await dbContext.Database.EnsureCreatedAsync();
-        app.Logger.LogInformation("Database ensured created");
-    }
-    catch (Exception ex)
-    {
-        app.Logger.LogError(ex, "Error creating database");
+        try
+        {
+            await dbContext.Database.EnsureCreatedAsync();
+            logger.LogInformation("Database ensured created successfully");
+            break;
+        }
+        catch (Exception ex) when (retry < maxRetries - 1)
+        {
+            logger.LogWarning(ex, "Database not ready yet, retrying in {Delay}s (attempt {Retry}/{MaxRetries})", delay.TotalSeconds, retry + 1, maxRetries);
+            await Task.Delay(delay);
+            delay = TimeSpan.FromMilliseconds(delay.TotalMilliseconds * 1.5); // Exponential backoff
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to create database after {MaxRetries} attempts", maxRetries);
+            throw;
+        }
     }
 }
 
