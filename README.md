@@ -1,15 +1,25 @@
-# OtelServiceConcat - OpenTelemetry Service Concatenation Project
+# OtelServiceConcat - OpenTelemetry Collector Key Modification Demo
 
-A .NET Aspire solution demonstrating OpenTelemetry data collection, processing, and service-to-service communication with PostgreSQL database integration.
+A .NET Aspire solution demonstrating OpenTelemetry collector configurations for modifying keys and service names, featuring service-to-service communication with PostgreSQL database integration.
 
 ## 📋 Overview
 
-This project demonstrates a microservices architecture with full OpenTelemetry instrumentation, featuring:
+This project demonstrates OpenTelemetry collector configuration for key modification, specifically showcasing:
+- **Service Name Concatenation**: Automatically append deployment environment to service names
 - Automated data transfer between services
 - PostgreSQL database integration
 - In-memory caching
 - Comprehensive telemetry collection (traces, metrics, logs)
-- OpenTelemetry Collector for data processing
+- OpenTelemetry Collector with transform processors
+
+## 🔧 Key Modification Features
+
+### Service Name Transformation
+The collector is configured to automatically concatenate the deployment environment to service names:
+- Original: `ProducerApi` → Modified: `ProducerApi-development`
+- Original: `ConsumerApi` → Modified: `ConsumerApi-development`
+
+This is achieved using the **transform processor** in the OpenTelemetry collector configuration.
 
 ## 🏗️ Architecture
 
@@ -17,10 +27,12 @@ This project demonstrates a microservices architecture with full OpenTelemetry i
 graph LR
     DB[(PostgreSQL)] --> Producer[Producer API]
     Producer -->|Timer/30s| Consumer[Consumer API]
-    Producer --> OTel[OTel Collector]
+    Producer --> OTel[OTel Collector + Transform]
     Consumer --> OTel
     OTel --> Aspire[Aspire Dashboard]
     OTel --> Debug[Debug Console]
+    
+    OTel --> |service.name-development| Output[Modified Telemetry]
 ```
 
 ### Components
@@ -28,7 +40,7 @@ graph LR
 1. **PostgreSQL Database**: Persistent storage with PgAdmin interface
 2. **Producer API**: Reads from database and sends data on timer
 3. **Consumer API**: Receives and caches data in memory
-4. **OpenTelemetry Collector**: Collects and exports telemetry
+4. **OpenTelemetry Collector**: Collects, transforms, and exports telemetry
 5. **Aspire Dashboard**: Visualization and monitoring
 
 ## 🚀 Quick Start
@@ -50,64 +62,50 @@ cd OtelServiceConcat.AppHost
 dotnet run
 ```
 
-The Aspire dashboard will automatically open in your browser, showing all services and their status.
+The Aspire dashboard will automatically open showing services with transformed names.
 
-### Default URLs (when running)
-- **Aspire Dashboard**: https://localhost:17035
-- **Producer API**: https://localhost:7xxx/swagger
-- **Consumer API**: https://localhost:7yyy/swagger
-- **PgAdmin**: http://localhost:5050
-- **OTel Collector Health**: http://localhost:13133
-- **OTel Collector ZPages**: http://localhost:55679
+### Verification Scripts
 
-## 📁 Project Structure
+```bash
+# Verify collector configuration
+pwsh.exe -ExecutionPolicy Bypass -File verify-collector-config.ps1
 
-```
-OtelServiceConcat/
-├── OtelServiceConcat.AppHost/          # Aspire orchestration
-│   ├── AppHost.cs                      # Service configuration
-│   └── otel-collector-config.yaml      # OTel Collector config
-├── ProducerApi/                        # Producer service
-│   ├── Controllers/                    # API endpoints
-│   ├── Data/                          # EF Core context
-│   ├── Models/                        # Data models
-│   ├── Services/                      # Background services
-│   └── Program.cs                     # Service configuration
-├── ConsumerApi/                        # Consumer service
-│   ├── Controllers/                   # API endpoints
-│   ├── Models/                       # Data models
-│   ├── Services/                     # Cache service
-│   └── Program.cs                    # Service configuration
-├── OtelServiceConcat.ServiceDefaults/  # Shared configuration
-│   └── Extensions.cs                  # OpenTelemetry setup
-└── OtelServiceConcat.slnx             # Solution file
-
+# Test service name transformation (requires running app)
+pwsh.exe -ExecutionPolicy Bypass -File test-service-names.ps1
 ```
 
-## 🔧 Configuration
+## 🔧 Collector Configuration
 
-### Environment Variables
-
-The AppHost configures these OpenTelemetry environment variables for each service:
+### Transform Processor Setup
+The collector uses a transform processor to modify service names:
 
 ```yaml
-OTEL_EXPORTER_OTLP_ENDPOINT: http://localhost:4317
-OTEL_EXPORTER_OTLP_PROTOCOL: grpc
-OTEL_SERVICE_NAME: [service-name]
-OTEL_METRICS_EXPORTER: otlp
-OTEL_TRACES_EXPORTER: otlp
-OTEL_LOGS_EXPORTER: otlp
+processors:
+  transform:
+    error_mode: ignore
+    trace_statements:
+      - context: resource
+        statements:
+          - set(attributes["service.name"], Concat([attributes["service.name"], "-", attributes["deployment.environment"]], "")) where attributes["service.name"] != nil and attributes["deployment.environment"] != nil
 ```
 
-### OpenTelemetry Collector Configuration
-
-Edit `OtelServiceConcat.AppHost/otel-collector-config.yaml` to modify:
-- Receivers (OTLP HTTP/gRPC)
-- Processors (batch, memory limiter)
-- Exporters (debug, Aspire)
-- Pipeline configuration
+### Full Pipeline
+```yaml
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, transform, batch]
+      exporters: [debug, logging]
+```
 
 ## 📊 Features
+
+### OpenTelemetry Key Modification
+- **Service Name Concatenation**: Automatic environment suffix addition
+- **Resource Attribute Processing**: Deployment environment injection
+- **Transform Pipeline**: Traces, metrics, and logs transformation
+- **Verification Tools**: PowerShell scripts for validation
 
 ### Producer API
 - **CRUD Operations**: Full data management endpoints
@@ -121,123 +119,99 @@ Edit `OtelServiceConcat.AppHost/otel-collector-config.yaml` to modify:
 - **Cache Management**: Clear and inspect cache
 - **Custom Metrics**: Cache hit/miss rates, item counts
 
-### OpenTelemetry Instrumentation
-- **Traces**: ASP.NET Core, HTTP Client, EF Core, custom activities
-- **Metrics**: Runtime, HTTP, custom business metrics
-- **Logs**: Structured logging with correlation
+## 🛠️ Modifying Collector Behavior
 
-## 🛠️ Development
+### Adding New Transform Rules
 
-### Adding New Features
+Edit `OtelServiceConcat.AppHost/otel-collector-config.yaml`:
 
-1. **Modify Data Processing**:
-   - Edit `ProducerApi/Services/DataTransferService.cs` for transfer logic
-   - Update `ConsumerApi/Services/DataCacheService.cs` for caching behavior
-
-2. **Add OTel Processors**:
-   - Edit `otel-collector-config.yaml`
-   - Add processors like `transform`, `filter`, or `attributes`
-
-3. **Custom Telemetry**:
-   ```csharp
-   // Add custom activity
-   using var activity = _activitySource.StartActivity("CustomOperation");
-   activity?.SetTag("custom.tag", value);
-   
-   // Add custom metric
-   _counter.Add(1, new KeyValuePair<string, object?>("dimension", value));
-   ```
-
-### Database Migrations
-
-```bash
-# Create a new migration
-cd OtelServiceConcat/ProducerApi
-dotnet ef migrations add MigrationName
-
-# Update database
-dotnet ef database update
+```yaml
+processors:
+  transform:
+    trace_statements:
+      - context: span
+        statements:
+          # Add custom attributes
+          - set(attributes["custom.environment"], "production")
+          # Modify existing attributes
+          - replace_pattern(attributes["http.url"], "localhost", "example.com")
 ```
 
-## 📝 API Endpoints
+### Additional Processors
+```yaml
+processors:
+  # Filter out health checks
+  filter:
+    traces:
+      span:
+        - attributes["http.url"] == "/health"
+  
+  # Add consistent attributes
+  resource:
+    attributes:
+      - key: service.version
+        value: "1.0.0"
+        action: insert
+```
 
-### Producer API
-- `GET /api/data` - Get all data items
-- `GET /api/data/{id}` - Get specific item
-- `POST /api/data` - Create new item
-- `PUT /api/data/{id}` - Update item
-- `DELETE /api/data/{id}` - Delete item
+## 📝 Testing
 
-### Consumer API
-- `POST /api/data/batch` - Receive data batch
-- `GET /api/data` - Get all cached items
-- `GET /api/data/{id}` - Get cached item by ID
-- `GET /api/data/stats` - Get cache statistics
-- `DELETE /api/data/clear` - Clear cache
+### Integration Tests
+Run the test suite to verify service name transformation:
+
+```bash
+dotnet test OtelServiceConcat/OtelServiceConcat.Tests/
+```
+
+Key test cases:
+- `ServiceNameConcatenation_WorksCorrectly`: Verifies telemetry generation
+- `CollectorTransformProcessor_IsConfigured`: Validates collector setup
+
+### Manual Verification
+1. Start the application
+2. Check Aspire dashboard for modified service names
+3. Look for services named `[ServiceName]-development`
+4. Review collector debug logs for transformation evidence
 
 ## 🔍 Monitoring
 
-### Aspire Dashboard
-- Service health and status
-- Distributed traces
-- Metrics visualization
-- Log aggregation
-- Resource consumption
+### Expected Service Names
+- `ProducerApi-development`
+- `ConsumerApi-development`
+- `otel-collector` (unchanged)
 
-### Custom Metrics Available
-- `cache.items.added` - Items added to cache
-- `cache.items.retrieved` - Items retrieved
-- `cache.items.total` - Total cached items
-- Custom trace spans for all operations
+### Verification Points
+- **Aspire Dashboard**: Services tab shows modified names
+- **Traces**: Service names in distributed traces are updated
+- **Metrics**: Service dimension values include environment suffix
+- **Logs**: Log entries show transformed service names
 
 ## 🐛 Troubleshooting
 
 ### Common Issues
 
-1. **Port Conflicts**: 
-   - Check if ports 4317, 4318, 5432, 5050 are available
-   - Modify ports in `launchSettings.json` if needed
+1. **Transform Not Applied**:
+   - Verify processor order in pipeline
+   - Check deployment.environment attribute is set
+   - Review collector logs for errors
 
-2. **Database Connection**:
-   - Ensure Docker is running
-   - Check PostgreSQL container logs in Aspire dashboard
+2. **Service Names Unchanged**:
+   - Confirm transform processor is in pipeline
+   - Validate OTTL syntax in configuration
+   - Ensure resource processor sets deployment.environment
 
-3. **No Data Transfer**:
-   - Verify Producer API has active items (`IsActive = true`)
-   - Check logs for connection errors
-   - Ensure Consumer API is running
-
-### Debugging
-
-```bash
-# View all containers
-docker ps
-
-# Check specific service logs
-docker logs [container-name]
-
-# Access PostgreSQL directly
-docker exec -it [postgres-container] psql -U postgres
-```
+3. **Collector Startup Failures**:
+   - Run configuration verification script
+   - Check YAML syntax and indentation
+   - Review processor compatibility
 
 ## 📚 Resources
 
+- [OpenTelemetry Transform Processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/transformprocessor)
+- [OTTL Functions Reference](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/pkg/ottl/README.md)
 - [.NET Aspire Documentation](https://learn.microsoft.com/en-us/dotnet/aspire/)
-- [OpenTelemetry .NET](https://github.com/open-telemetry/opentelemetry-dotnet)
 - [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/)
-- [Entity Framework Core](https://docs.microsoft.com/en-us/ef/core/)
 
 ## 📄 License
 
-This project is for demonstration purposes. Modify and use as needed for your OpenTelemetry experiments.
-
-## 🔮 Future Enhancements
-
-- [ ] Add message queue (RabbitMQ/Kafka) for reliable delivery
-- [ ] Implement data transformation in OTel Collector
-- [ ] Add Grafana/Prometheus for metrics visualization
-- [ ] Implement data persistence in Consumer API
-- [ ] Add authentication and authorization
-- [ ] Create Kubernetes deployment manifests
-- [ ] Add integration tests
-- [ ] Implement circuit breaker pattern
+This project is for demonstration purposes. Modify and use as needed for your OpenTelemetry collector experiments.
